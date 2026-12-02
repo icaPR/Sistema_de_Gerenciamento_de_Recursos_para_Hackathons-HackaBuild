@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  user_id                     String    @id @default(cuid(2)) @db.VarChar(64)
+  email                       String    @unique @db.VarChar(255)
+  password                    String    @db.VarChar(255)
+  name                        String    @db.VarChar(100)
+  is_verified                 Boolean   @default(false)
+  verification_token          String?   @db.VarChar(255)
+  verification_token_expires_at DateTime? @db.Timestamp
+  reset_password_token        String?   @db.VarChar(255)
+  reset_password_expires_at   DateTime? @db.Timestamp
+  created_at                  DateTime  @default(now()) @db.Timestamp
+  updated_at                  DateTime  @default(now()) @updatedAt @db.Timestamp
+
+  projects    Project[]        @relation("UserProjects")
+  permissions UserPermission[]
+  materials   Material[]
+  donations   Donation[]
+
+  @@map("users")
+}
+
+model Project {
+  project_id  String   @id @default(cuid(2)) @db.VarChar(64)
+  name        String   @db.VarChar(255)
+  description String?  @db.Text
+  creator_id  String   @db.VarChar(64)
+  is_public   Boolean  @default(false)
+  email       String?  @db.VarChar(255)
+  whatsapp    String?  @db.VarChar(255)
+  pix         String?  @db.VarChar(255)
+  created_at  DateTime @default(now()) @db.Timestamp
+  updated_at  DateTime @default(now()) @updatedAt @db.Timestamp
+
+  creator     User             @relation("UserProjects", fields: [creator_id], references: [user_id], onDelete: Cascade)
+  permissions UserPermission[]
+  materials   Material[]
+  donations   Donation[]
+
+  @@map("projects")
+}
+
+model UserPermission {
+  permission_id        String   @id @default(cuid(2)) @db.VarChar(64)
+  project_id           String   @db.VarChar(64)
+  user_id              String   @db.VarChar(64)
+  can_edit             Boolean  @default(false)
+  can_invite           Boolean  @default(false)
+  can_manage_donations Boolean  @default(false)
+  can_manage_materials Boolean  @default(false)
+  created_at           DateTime @default(now()) @db.Timestamp
+  updated_at           DateTime @default(now()) @updatedAt @db.Timestamp
+
+  project Project @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
+  user    User    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  @@unique([project_id, user_id])
+  @@map("user_permissions")
+}
+
+model Material {
+  item_id          String    @id @default(cuid(2)) @db.VarChar(64)
+  project_id       String    @db.VarChar(64)
+  etapa            String?   @db.VarChar(255)
+  data_prevista    DateTime? @db.Date
+  semana           Int?
+  periodo_do_dia   String?   @db.VarChar(50)
+  item             String    @db.VarChar(255)
+  tipo             String?   @db.VarChar(50)
+  setor            String?   @db.VarChar(255)
+  descricao        String?   @db.Text
+  patrocinadores   String?   @db.Text
+  unidade          String?   @db.VarChar(50)
+  quantidade       Int
+  valor_unitario   Decimal?  @db.Decimal(10, 2)
+  frete            Decimal?  @default(0.00) @db.Decimal(10, 2)
+  valor_total      Decimal?  @db.Decimal(10, 2)
+  tempo_de_entrega String?   @db.VarChar(100)
+  link_do_produto  String?   @db.VarChar(255)
+  status           String?   @default("pendente") @db.VarChar(50)
+  created_by       String?   @db.VarChar(64)
+  created_at       DateTime  @default(now()) @db.Timestamp
+  updated_at       DateTime  @default(now()) @updatedAt @db.Timestamp
+
+  project Project @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
+  user    User?   @relation(fields: [created_by], references: [user_id], onDelete: SetNull)
+
+  @@map("materials")
+}
+
+model Donation {
+  donation_id   String   @id @default(cuid(2)) @db.VarChar(64)
+  project_id    String   @db.VarChar(64)
+  donor_name    String   @db.VarChar(255)
+  amount        Decimal  @db.Decimal(10, 2)
+  donation_date DateTime @default(now()) @db.Date
+  notes         String?  @db.Text
+  is_public     Boolean  @default(false)
+  recorded_by   String?  @db.VarChar(64)
+  created_at    DateTime @default(now()) @db.Timestamp
+  updated_at    DateTime @default(now()) @updatedAt @db.Timestamp
+
+  project Project @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
+  user    User?   @relation(fields: [recorded_by], references: [user_id], onDelete: SetNull)
+
+  @@map("donations")
+}

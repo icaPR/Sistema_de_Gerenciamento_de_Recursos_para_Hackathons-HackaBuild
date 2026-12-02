@@ -1,0 +1,14 @@
+node_modules
+package
+package-lock
+
+backend/node_modules
+frontend/node_modules
+frontend/dist
+dist
+
+DEPLOY_AWS.md
+
+.env.prod 
+tcc2 
+*.pdf 

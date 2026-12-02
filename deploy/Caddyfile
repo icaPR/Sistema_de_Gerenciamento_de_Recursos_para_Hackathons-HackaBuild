@@ -1,0 +1,24 @@
+{$DOMAIN} {
+	encode gzip zstd
+
+	# Log de acessos (data, IP, URL) em JSON, com rotação
+	log {
+		output file /data/access.log {
+			roll_size 10mb
+			roll_keep 5
+		}
+		format json
+	}
+
+	# API: /api/xyz -> backend:3000/xyz
+	handle_path /api/* {
+		reverse_proxy backend:3000
+	}
+
+	# Frontend (SPA)
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
